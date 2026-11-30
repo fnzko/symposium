@@ -49,4 +49,5 @@ The [unlinked test review](review/unlinked-tests.md) lists the existing anchors 
 
 - Can a loaded plugin register a new manager? Today manager setup precedes plugin resolution. A crate-defined root manager or recursive manager discovery would require a separate decision.
 - Which predicate contexts should share custom definitions and cached results? The predicate chapter examples establish cross-plugin custom skill gates. Uniform behavior across commands and hooks remains open.
+- Should a `[[plugins]]` version requirement treat a transitive dependency as part of the workspace? [Version requirements on plugin references](design/plugins.md#A-plugin-chain-version) keep the workspace's release only for direct dependencies, so a reference to a crate the project uses only transitively loads the newest release the requirement accepts, which can differ from the release the project builds against.
 - What should happen if replacing a staged skill fails after removing the previous directory? The installation anchor covers failure while copying into staging. Continuous availability throughout replacement would require a stronger guarantee.

@@ -2,7 +2,7 @@
 
 ## Summary
 
-Should a `[[plugins]]` reference that names a version requirement, such as `source.cargo = "widget>=2"`, restrict which release of `widget` it loads? This document proposes that it does. The reference applies only when the release Symposium loads satisfies the requirement, and for a workspace dependency that release is the one the workspace resolved. The rule is not implemented yet: [Plugin reference versions, milestone 1](../roadmaps/plugin-reference-versions.md#plugin-reference-versions-1) tracks the work.
+Should a `[[plugins]]` reference that names a version requirement, such as `source.cargo = "widget>=2"`, restrict which release of `widget` it loads? This document proposes that it does. The reference applies only when the release Symposium loads satisfies the requirement, and for a workspace dependency that release is the one the workspace resolved. [Plugin reference versions, milestone 1](../roadmaps/plugin-reference-versions.md#plugin-reference-versions-1) implements the rule.
 
 ## Motivation
 

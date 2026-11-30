@@ -29,7 +29,7 @@ Follow [Activating a plugin](plugin-activation.md#A-flow-activation) to see when
 > - Criterion `workspace-mismatch` [test]: Reference `widget>=2` while the workspace depends on `widget` 1.x. Observe the skill absent. Drop the requirement and observe it installed.
 > - Criterion `outside-workspace` [test]: Reference a package the workspace does not depend on, with two cached releases and a requirement only the older one satisfies. Observe the older release's skill installed.
 
-Not implemented yet. [Plugin reference versions, milestone 1](../roadmaps/plugin-reference-versions.md#plugin-reference-versions-1) tracks the work, and the [design document](../design-documents/plugin-reference-versions.md) explains the choice.
+[Plugin reference versions, milestone 1](../roadmaps/plugin-reference-versions.md#plugin-reference-versions-1) implements this rule, and the [design document](../design-documents/plugin-reference-versions.md) explains the choice.
 
 > **`A-plugin-revocation`** (draft): **A configured audit revocation withholds the matching Cargo package**
 > Property: Symposium checks reached Cargo packages against the configured audits list before evaluating their own predicates or expanding their references. A plugin already in the graph can therefore lose access to a chained package that was previously available.

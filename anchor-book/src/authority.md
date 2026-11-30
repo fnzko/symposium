@@ -30,6 +30,19 @@ These draft requirements name the responsibilities behind the anchors. The sourc
 > Statement: Plugins can bring executable tools and skills. Synchronizing or withdrawing them must respect the ownership of files and user choices.
 > Source: `src/installation.rs`, `src/sync.rs` and `md/design/sync-agent-flow.md`.
 
+## Design decisions
+
+> **`D-plugin-reference-version`** (draft): **A plugin reference's version requirement gates the reference. The workspace's release wins**
+> Choice: A `[[plugins]]` reference with a version requirement applies only when the release Symposium loads satisfies it. For a workspace dependency that release is the one the workspace resolved; for any other package it is the newest release that satisfies the requirement.
+> Requirements: `R-plugins`
+> Rationale: Skills should describe the release the project builds against, and an author who writes a requirement should be able to rely on it.
+> Alternatives:
+> - Fetching a satisfying release whatever the workspace resolves gives the agent skills for code the project does not use.
+> - Loading the workspace release with a warning keeps today's behavior, so the requirement still changes nothing the agent sees.
+> Reconsider when: Plugin authors need a reference that pairs with a release other than the one the workspace resolves.
+
+Design document: [Plugin references honor their version requirement](design-documents/plugin-reference-versions.md).
+
 ## Contributor decisions
 
 > **`D-design-documents`** (accepted): **Changing an anchor or a decision requires a design document**

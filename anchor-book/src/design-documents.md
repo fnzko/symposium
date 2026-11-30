@@ -4,3 +4,4 @@ Each document explains why a set of anchors or decisions changed. The [contribut
 
 - [Bootstrapping the design anchors](design-documents/bootstrap.md) records where the original anchors came from and how to interpret them.
 - [When a change needs a design document](design-documents/process.md) explains the rule, including what to do when a bug fix reveals a design change.
+- [Plugin references honor their version requirement](design-documents/plugin-reference-versions.md) proposes that a `[[plugins]]` reference's version requirement gates the reference.

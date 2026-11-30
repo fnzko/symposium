@@ -22,6 +22,15 @@ Follow [Activating a plugin](plugin-activation.md#A-flow-activation) to see when
 > - Criterion `cycle` [test]: Sync A → B → A and observe B’s skill installed.
 > - Criterion `diamond` [test]: Reach one package through two branches and count one installed copy of its skill.
 
+> **`A-plugin-chain-version`** (draft): **A plugin reference with a version requirement applies only when the release Symposium loads satisfies it. The workspace's release wins**
+> Property: When a `[[plugins]]` reference names a version requirement, Symposium loads the release the workspace resolved if the package is a workspace dependency, and otherwise the newest release that satisfies the requirement. If the workspace's release falls outside the requirement, the reference does not apply and loads nothing. Other references and `use` entries naming the package are evaluated on their own. A reference without a requirement accepts any release.
+> Authority: `R-plugins`; `D-plugin-reference-version`
+> - Criterion `workspace-match` [test]: Reference `widget>=1` while the workspace depends on `widget` 1.x. Observe the workspace copy's skill installed.
+> - Criterion `workspace-mismatch` [test]: Reference `widget>=2` while the workspace depends on `widget` 1.x. Observe the skill absent. Drop the requirement and observe it installed.
+> - Criterion `outside-workspace` [test]: Reference a package the workspace does not depend on, with two cached releases and a requirement only the older one satisfies. Observe the older release's skill installed.
+
+Not implemented yet. [Plugin reference versions, milestone 1](../roadmaps/plugin-reference-versions.md#plugin-reference-versions-1) tracks the work, and the [design document](../design-documents/plugin-reference-versions.md) explains the choice.
+
 > **`A-plugin-revocation`** (draft): **A configured audit revocation withholds the matching Cargo package**
 > Property: Symposium checks reached Cargo packages against the configured audits list before evaluating their own predicates or expanding their references. A plugin already in the graph can therefore lose access to a chained package that was previously available.
 > Authority: `R-plugins`

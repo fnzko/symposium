@@ -12,7 +12,7 @@ mdbook = "anchor-book/book.toml"
 design = "design.md"
 authority = "authority.md"
 project-guidance = "contributing.md"
-implementation-roadmaps = "review.md"
+implementation-roadmaps = "roadmaps.md"
 
 [verification]
 sources = ["src", "tests"]

@@ -208,23 +208,24 @@ fn validate_chained_plugin(raw: RawChainedPlugin) -> Result<ChainedPlugin> {
         };
         let (name, version) = match cargo {
             RawChainedCargo::Atom(atom) => match crate::predicate::parse_dep_atom(&atom)? {
-                crate::predicate::Predicate::DependsOn(name, req) => {
-                    (name, req.map(|r| r.to_string()))
-                }
+                crate::predicate::Predicate::DependsOn(name, req) => (name, req),
                 _ => bail!("[[plugins]] source.cargo needs a crate name, not `*`"),
             },
             RawChainedCargo::Table(t) => {
                 if t.name.is_empty() {
                     bail!("[[plugins]] source.cargo `name` is empty");
                 }
-                let version = t.version.filter(|v| !v.is_empty() && v.as_str() != "*");
-                if let Some(req) = &version {
-                    semver::VersionReq::parse(req).with_context(|| {
-                        format!(
-                            "[[plugins]] source.cargo version {req:?} is not a valid version requirement"
-                        )
-                    })?;
-                }
+                let version = t
+                    .version
+                    .filter(|v| !v.is_empty() && v.as_str() != "*")
+                    .map(|req| {
+                        semver::VersionReq::parse(&req).with_context(|| {
+                            format!(
+                                "[[plugins]] source.cargo version {req:?} is not a valid version requirement"
+                            )
+                        })
+                    })
+                    .transpose()?;
                 (t.name, version)
             }
             RawChainedCargo::Other(v) => {
@@ -415,11 +416,11 @@ pub struct ChainedPlugin {
     pub predicates: crate::predicate::PredicateSet,
     /// Crate carrying the chained plugin content (`source.cargo`).
     pub name: String,
-    /// Version requirement, if given. Recorded but not yet enforced — the crate
-    /// always resolves against the workspace (pin / path override), whether or
-    /// not this is set.
+    /// The reference applies only when the release it loads satisfies this:
+    /// the workspace's release for a workspace dependency, otherwise the newest
+    /// release that satisfies it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub version: Option<String>,
+    pub version: Option<semver::VersionReq>,
 }
 
 impl PluginManifest {
@@ -1338,8 +1339,7 @@ pub async fn resolve_active_plugins(
     // conflict), while a registry plugin and a crate of the same name stay
     // distinct.
     let mut visited = std::collections::HashSet::new();
-    // Package ids still to resolve through the set.
-    let mut worklist: Vec<crate::pm::PackageId> = Vec::new();
+    let mut worklist: Vec<Reach> = Vec::new();
 
     // Seed with the trust-root plugins (registry + workspace), gated.
     for parsed in &registry.plugins {
@@ -1358,7 +1358,9 @@ pub async fn resolve_active_plugins(
                 root,
                 update,
             )
-            .await,
+            .await
+            .into_iter()
+            .map(Reach::Enabled),
         );
     }
 
@@ -1367,7 +1369,17 @@ pub async fn resolve_active_plugins(
     // through here, whether a chained reference, `auto-enable` or `use` named
     // it, so this is the one place a revocation is enforced.
     let audits = crate::audits::AuditIndex::configured(sym);
-    while let Some(id) = worklist.pop() {
+    let deps = ctx.deps;
+    while let Some(reach) = worklist.pop() {
+        let id = match reach {
+            Reach::Enabled(id) => id,
+            Reach::Reference { name, requirement } => {
+                match referenced_release(pms, deps, &name, requirement.as_ref()).await {
+                    Some(id) => id,
+                    None => continue,
+                }
+            }
+        };
         for plugin in pms.load_plugin(&id, update).await {
             if let Ok(identity) = pms.identity(&plugin.canonical).await
                 && visited.insert(identity)
@@ -1382,6 +1394,64 @@ pub async fn resolve_active_plugins(
     }
 
     ActivePlugins { active, revoked }
+}
+
+enum Reach {
+    Enabled(crate::pm::PackageId),
+    Reference {
+        name: String,
+        requirement: Option<semver::VersionReq>,
+    },
+}
+
+/// `None` when the reference does not apply. A workspace dependency loads only
+/// the release the workspace resolved, so a requirement it fails turns the
+/// reference off. The package stays unreached, so another reference or a `use`
+/// entry naming it is still followed.
+async fn referenced_release(
+    pms: &crate::pm::PmRegistry,
+    deps: &[crate::pm::PackageId],
+    name: &str,
+    requirement: Option<&semver::VersionReq>,
+) -> Option<crate::pm::PackageId> {
+    let any_release = crate::pm::CargoPm::id_for(name, None);
+    let Some(requirement) = requirement else {
+        return Some(any_release);
+    };
+    let Some(resolved) = workspace_release(pms, deps, &any_release).await else {
+        return Some(crate::pm::CargoPm::id_for(
+            name,
+            Some(&requirement.to_string()),
+        ));
+    };
+    if semver::Version::parse(&resolved.version).is_ok_and(|v| requirement.matches(&v)) {
+        return Some(any_release);
+    }
+    tracing::debug!(
+        report = %crate::report::ReportEvent::PluginConsidered {
+            plugin: name.to_string(),
+            matched: false,
+            reason: Some(format!(
+                "the workspace resolves {} {}, outside the reference's requirement `{requirement}`",
+                resolved.name, resolved.version
+            )),
+        },
+    );
+    None
+}
+
+async fn workspace_release<'d>(
+    pms: &crate::pm::PmRegistry,
+    deps: &'d [crate::pm::PackageId],
+    id: &crate::pm::PackageId,
+) -> Option<&'d crate::pm::PackageId> {
+    let identity = pms.identity(id).await.ok()?;
+    for dep in deps {
+        if pms.identity(dep).await.is_ok_and(|d| d == identity) {
+            return Some(dep);
+        }
+    }
+    None
 }
 
 /// Whether the audits list revokes `plugin`, a package the package managers
@@ -1419,7 +1489,7 @@ fn record_active(
     plugin: Plugin,
     ctx: &mut crate::predicate::PredicateContext<'_>,
     active: &mut Vec<Plugin>,
-    worklist: &mut Vec<crate::pm::PackageId>,
+    worklist: &mut Vec<Reach>,
 ) {
     if !plugin.applies(ctx) {
         tracing::debug!(
@@ -1442,7 +1512,10 @@ fn record_active(
     for edge in &plugin.manifest.chained {
         ctx.set_workspace_member(plugin.workspace_member);
         if edge.predicates.evaluate(ctx) {
-            worklist.push(crate::pm::CargoPm::id_for(&edge.name, None));
+            worklist.push(Reach::Reference {
+                name: edge.name.clone(),
+                requirement: edge.version.clone(),
+            });
         }
     }
     active.push(plugin);
@@ -2347,7 +2420,10 @@ mod tests {
 
         // Table form with a per-edge `depends-on(tokio)` gate.
         assert_eq!(plugin.chained[1].name, "gadget");
-        assert_eq!(plugin.chained[1].version.as_deref(), Some("2"));
+        assert_eq!(
+            plugin.chained[1].version,
+            Some(semver::VersionReq::parse("2").unwrap())
+        );
         assert!(!plugin.chained[1].predicates.is_empty());
     }
 

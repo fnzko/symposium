@@ -1,0 +1,5 @@
+name = "widget-advice"
+depends-on = ["widget"]
+
+[[plugins]]
+source.cargo = "widget>=1"

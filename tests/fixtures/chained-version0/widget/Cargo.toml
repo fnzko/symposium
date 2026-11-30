@@ -1,0 +1,4 @@
+[package]
+name = "widget"
+version = "1.4.0"
+edition = "2021"

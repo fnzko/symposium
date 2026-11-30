@@ -52,6 +52,8 @@ source.cargo = "dial9-viewer"   # or { name = "dial9-viewer", version = ">=1.0" 
 
 A chained reference can target any crate, not just workspace dependencies. The referenced crate is itself resolved as a plugin (its own metadata / `Symposium.toml` / default `skills/`), so delegation composes transitively. When a user enables your crate, the crates it delegates to load with it.
 
+A version requirement limits which release loads. If the user's workspace depends on the referenced crate, only the release it resolved loads, and nothing loads when that release falls outside the requirement. Otherwise the newest release that satisfies the requirement loads. See [chained plugins](../reference/plugin-definition.md#chained-plugins).
+
 Cycles are safe: a crate reached a second time is skipped, so A -> B -> A loads each crate once. Crate name comparison is hyphen/underscore-insensitive (`my-crate` and `my_crate` are the same crate).
 
 ### Edge cases

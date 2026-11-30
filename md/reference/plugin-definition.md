@@ -107,6 +107,13 @@ source.cargo = "serde"
 
 The edge's `depends-on` decides *whether* to load the referenced crate; the crate name in `source.cargo` decides *which* crate. List several `[[plugins]]` entries to load several crates.
 
+A version requirement in `source.cargo` (`"serde>=1"`, or the table's `version`) is one more condition on the edge, and it decides which release loads:
+
+- When the workspace depends on the crate, the edge loads the release the workspace resolved, so the skills describe the code the project builds against. If that release falls outside the requirement, the edge loads nothing.
+- Otherwise, the edge loads the newest release that satisfies the requirement.
+
+An edge without a requirement accepts any release. Another `[[plugins]]` edge or a `use` entry naming the same crate is evaluated on its own, and the crate still loads only once: when two edges with different requirements name a crate outside the workspace, the first one followed decides the release.
+
 > Only `source.cargo` is supported today; `source.git` / `source.path` chained plugins are reserved and rejected with a clear error.
 
 ### Crate-embedded manifest

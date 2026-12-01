@@ -41,6 +41,7 @@ fn cargo_home() -> &'static Path {
         let home = tempfile::tempdir().unwrap();
         cache_release(home.path(), "widget", "2.0.0");
         cache_release(home.path(), "gadget", "1.0.0");
+        cache_release(home.path(), "gadget", "1.5.0");
         cache_release(home.path(), "gadget", "2.0.0");
         let sources = toml::Value::String(
             home.path()
@@ -164,7 +165,7 @@ async fn a_package_outside_the_workspace_loads_the_newest_release_the_requiremen
             ctx.symposium(&["init", "--add-agent", "codex"]).await?;
             sync(&mut ctx).await?;
 
-            assert_eq!(installed_releases(&ctx, "gadget-guide"), ["gadget 1.0.0"]);
+            assert_eq!(installed_releases(&ctx, "gadget-guide"), ["gadget 1.5.0"]);
             Ok(())
         },
     )

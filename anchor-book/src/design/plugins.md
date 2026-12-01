@@ -27,7 +27,7 @@ Follow [Activating a plugin](plugin-activation.md#A-flow-activation) to see when
 > Authority: `R-plugins`; `D-plugin-reference-version`
 > - Criterion `workspace-match` [test]: Reference `widget>=1` while the workspace depends on `widget` 1.x. Observe the workspace copy's skill installed.
 > - Criterion `workspace-mismatch` [test]: Reference `widget>=2` while the workspace depends on `widget` 1.x. Observe the skill absent. Drop the requirement and observe it installed.
-> - Criterion `outside-workspace` [test]: Reference a package the workspace does not depend on, with two cached releases and a requirement only the older one satisfies. Observe the older release's skill installed.
+> - Criterion `outside-workspace` [test]: Reference `gadget<2`, a package the workspace does not depend on, with releases 1.0.0, 1.5.0 and 2.0.0 available. Observe the 1.5.0 skill installed.
 
 [Plugin reference versions, milestone 1](../roadmaps/plugin-reference-versions.md#plugin-reference-versions-1) implements this rule, and the [design document](../design-documents/plugin-reference-versions.md) explains the choice.
 

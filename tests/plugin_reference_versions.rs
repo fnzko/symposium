@@ -1,10 +1,6 @@
-//! `[[plugins]]` references that name a version requirement.
-//!
-//! Releases outside the workspace sit in a fake cargo registry cache named by
-//! `CARGO_HOME`, which is process-global, so these tests live in their own
-//! binary. The cache also replaces crates.io as a cargo directory source, so
-//! the `cargo fetch` that sync runs for a package outside the workspace
-//! resolves against it without the network.
+//! `CARGO_HOME` is process-global, so these tests live in their own binary.
+//! Their fake cache also replaces crates.io as a directory source, so sync
+//! resolves a package outside the workspace without the network.
 
 use std::path::Path;
 use std::sync::OnceLock;
@@ -39,8 +35,6 @@ fn cache_release(cargo_home: &Path, name: &str, version: &str) {
     .unwrap();
 }
 
-/// `widget` 2.0.0, newer than the workspace's `widget` 1.4.0, and two
-/// releases of `gadget`, which the workspace does not depend on.
 fn cargo_home() -> &'static Path {
     static HOME: OnceLock<tempfile::TempDir> = OnceLock::new();
     HOME.get_or_init(|| {
@@ -71,8 +65,6 @@ fn cargo_home() -> &'static Path {
     .path()
 }
 
-/// Make the `widget-advice` registry plugin, active wherever the workspace
-/// depends on `widget`, reference each of `sources` in order.
 fn reference(ctx: &TestContext, sources: &[&str]) {
     let mut manifest = String::from("name = \"widget-advice\"\ndepends-on = [\"widget\"]\n");
     for source in sources {
@@ -87,7 +79,6 @@ fn reference(ctx: &TestContext, sources: &[&str]) {
     .unwrap();
 }
 
-/// The release each installed copy of `skill` came from.
 fn installed_releases(ctx: &TestContext, skill: &str) -> Vec<String> {
     let skills_dir = ctx.workspace_root.as_ref().unwrap().join(".agents/skills");
     let Ok(entries) = std::fs::read_dir(&skills_dir) else {

@@ -24,4 +24,4 @@ A reference that does not apply loads nothing through that path. Another referen
 
 **Why not load the workspace release anyway and log a warning?** The requirement would still change nothing the agent sees, so an author could not rely on it. Nobody reads the log during a session.
 
-**What if two references name different requirements for one package outside the workspace?** The package still expands once. The first applicable reference Symposium follows decides the release, and a later reference does not load a second copy. No real plugin needs two releases of one package today.
+**What if two references name different requirements for one package outside the workspace?** The package still expands once, in the release of whichever applicable reference Symposium reaches first, and the other reference loads no second copy. The order Symposium reaches references in is not part of the rule, so a plugin should not depend on which one wins. No real plugin needs two releases of one package today.
